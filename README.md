@@ -40,9 +40,19 @@ link — é ele que deve ser enviado ao candidato:
 | Cypress | `http://localhost:5173/cypress-test/` | `https://SEU_USUARIO.github.io/avaliacao/cypress-test` |
 | Cucumber (Java/Selenium) | `http://localhost:5173/cucumber-test/` | `https://SEU_USUARIO.github.io/avaliacao/cucumber-test` |
 | Java Pleno | `http://localhost:5173/java-test/` | `https://SEU_USUARIO.github.io/avaliacao/java-test` |
+| Dashboard + transmissão | `http://localhost:5173/dashboard/` | `https://SEU_USUARIO.github.io/avaliacao/dashboard/` |
 
 Todas terminam com a mesma questão dissertativa de SQL
 (`src/simulador/questaoSql.ts`).
+
+O dashboard reúne os atalhos das provas e a transmissão de tela ao vivo.
+O acesso a `/dashboard/` pede senha. Os links das provas (`/cypress-test/`,
+`/cucumber-test/`, `/java-test/`) continuam abertos e não passam por essa
+tela. Quem entra no dashboard cai na mesma sala: a primeira pessoa que
+clicar em **Transmitir tela** vira o apresentador e as demais assistem.
+No seletor do navegador dá para escolher tela inteira, um monitor
+específico, uma janela ou uma aba. A sinalização usa o PeerJS Cloud; o
+vídeo segue de um navegador para o outro.
 
 ## Comandos
 
@@ -80,6 +90,7 @@ src/simulador/
 
 src/simulador-cucumber/     prova Cucumber (Page/Steps em JS estilo Java + mini Selenium)
 
+src/dashboard/              dashboard com atalhos das provas e transmissão de tela (dashboard/index.html)
 src/simulador-java/         prova Java Pleno (src/java-main.tsx, java-test/index.html)
   questoes.ts               2 questões de Java (coleções e streams) + SQL
   compilador/               lexer + compilador de um subconjunto de Java para JS

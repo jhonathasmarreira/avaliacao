@@ -14,6 +14,7 @@ export default defineConfig({
         cypressTest: resolve(raiz, 'cypress-test/index.html'),
         cucumberTest: resolve(raiz, 'cucumber-test/index.html'),
         javaTest: resolve(raiz, 'java-test/index.html'),
+        dashboard: resolve(raiz, 'dashboard/index.html'),
         sandbox: resolve(raiz, 'sandbox.html'),
       },
     },
