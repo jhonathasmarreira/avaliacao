@@ -34,10 +34,41 @@ function anexarStream(video: HTMLVideoElement | null, stream: MediaStream | null
 export function DashboardApp({ onSair }: { onSair: () => void }) {
   const [pagina, setPagina] = useState<Pagina>('transmissao');
   const [menuAberto, setMenuAberto] = useState(false);
+  const [menuOculto, setMenuOculto] = useState(false);
+  const [telaCheia, setTelaCheia] = useState(false);
+  const [menuEstreito, setMenuEstreito] = useState(() => window.matchMedia('(max-width: 780px)').matches);
   const videoLocalRef = useRef<HTMLVideoElement>(null);
   const videoRemotoRef = useRef<HTMLVideoElement>(null);
+  const palcoRef = useRef<HTMLDivElement>(null);
   const transmissao = useTransmissaoTela();
   const base = import.meta.env.BASE_URL;
+
+  useEffect(() => {
+    function sincronizarTelaCheia() {
+      if (document.fullscreenElement === palcoRef.current) setTelaCheia(true);
+    }
+    document.addEventListener('fullscreenchange', sincronizarTelaCheia);
+    return () => document.removeEventListener('fullscreenchange', sincronizarTelaCheia);
+  }, []);
+
+  useEffect(() => {
+    function sairComEsc(e: KeyboardEvent) {
+      if (e.key === 'Escape' && telaCheia && !document.fullscreenElement) {
+        setTelaCheia(false);
+      }
+    }
+    window.addEventListener('keydown', sairComEsc);
+    return () => window.removeEventListener('keydown', sairComEsc);
+  }, [telaCheia]);
+
+  useEffect(() => {
+    const consulta = window.matchMedia('(max-width: 780px)');
+    function atualizar() {
+      setMenuEstreito(consulta.matches);
+    }
+    consulta.addEventListener('change', atualizar);
+    return () => consulta.removeEventListener('change', atualizar);
+  }, []);
 
   useEffect(() => {
     anexarStream(videoLocalRef.current, transmissao.streamLocal);
@@ -48,6 +79,7 @@ export function DashboardApp({ onSair }: { onSair: () => void }) {
   }, [transmissao.streamRemoto, transmissao.status, pagina]);
 
   const titulo = pagina === 'inicio' ? 'Início' : 'Transmissão de tela';
+  const menuLateralVisivel = menuEstreito ? menuAberto : !menuOculto;
 
   function irPara(proxima: Pagina) {
     setPagina(proxima);
@@ -59,8 +91,36 @@ export function DashboardApp({ onSair }: { onSair: () => void }) {
     onSair();
   }
 
+  function alternarMenuLateral() {
+    if (window.matchMedia('(max-width: 780px)').matches) {
+      setMenuAberto((aberto) => !aberto);
+      return;
+    }
+    setMenuOculto((oculto) => !oculto);
+  }
+
+  async function alternarTelaCheia() {
+    const palco = palcoRef.current;
+    if (!palco) return;
+
+    if (telaCheia) {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen().catch(() => undefined);
+      }
+      setTelaCheia(false);
+      return;
+    }
+
+    setTelaCheia(true);
+    try {
+      await palco.requestFullscreen();
+    } catch {
+      // O modo expandido já cobre a janela quando o navegador bloqueia a API.
+    }
+  }
+
   return (
-    <div className="app-wrapper dashboard-shell">
+    <div className={`app-wrapper dashboard-shell${menuOculto ? ' menu-oculto' : ''}${telaCheia ? ' tela-cheia-ativa' : ''}`}>
       {menuAberto && <div className="sidebar-overlay" onClick={() => setMenuAberto(false)} />}
 
       <aside className={`app-sidebar${menuAberto ? ' open' : ''}`}>
@@ -106,10 +166,30 @@ export function DashboardApp({ onSair }: { onSair: () => void }) {
       <main className="app-main">
         <header className="app-header">
           <div className="app-header-left">
-            <button className="hamburger-btn" onClick={() => setMenuAberto((aberto) => !aberto)} aria-label="Abrir menu">
+            <button className="hamburger-btn" onClick={alternarMenuLateral} aria-label="Abrir menu">
               ☰
             </button>
             <div className="app-header-title">{titulo}</div>
+          </div>
+          <div className="dashboard-header-acoes">
+            <button
+              type="button"
+              className="btn-secondary"
+              data-testid="btn-ocultar-menu"
+              onClick={alternarMenuLateral}
+            >
+              {menuLateralVisivel ? 'Ocultar menu' : 'Mostrar menu'}
+            </button>
+            {pagina === 'transmissao' && (
+              <button
+                type="button"
+                className="btn-secondary"
+                data-testid="btn-tela-cheia"
+                onClick={() => void alternarTelaCheia()}
+              >
+                {telaCheia ? 'Sair da tela cheia' : 'Tela cheia'}
+              </button>
+            )}
           </div>
         </header>
 
@@ -165,7 +245,7 @@ export function DashboardApp({ onSair }: { onSair: () => void }) {
               {transmissao.erro && <p className="transmissao-erro">{transmissao.erro}</p>}
               {transmissao.aviso && <p className="transmissao-aviso">{transmissao.aviso}</p>}
 
-              <div className="transmissao-palco">
+              <div ref={palcoRef} className={`transmissao-palco${telaCheia ? ' em-tela-cheia' : ''}`}>
                 {transmissao.status === 'transmitindo' && (
                   <>
                     <video
@@ -201,6 +281,16 @@ export function DashboardApp({ onSair }: { onSair: () => void }) {
                     />
                     <div className="transmissao-legenda">Assistindo à transmissão ao vivo</div>
                   </>
+                )}
+
+                {(telaCheia || transmissao.status === 'transmitindo' || transmissao.status === 'assistindo') && (
+                  <button
+                    type="button"
+                    className="transmissao-tela-cheia-flutuante"
+                    onClick={() => void alternarTelaCheia()}
+                  >
+                    {telaCheia ? 'Sair da tela cheia' : 'Tela cheia'}
+                  </button>
                 )}
 
                 {transmissao.status !== 'transmitindo' && transmissao.status !== 'assistindo' && (
